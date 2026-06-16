@@ -1,0 +1,59 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Pedal Bench — A/B benchmark control machine for ReBuzz.
+
+    Build & deployment rules (Build §1.2, §1.3, §2):
+      - net10.0-windows (matches ReBuzz's own DLLs; older frameworks fail at link)
+      - UseWPF (BuzzGUI.Interfaces transitively references WPF; the GUI needs it)
+      - DebugType=none / DebugSymbols=false  -> no .pdb deployed
+      - GenerateDependencyFile=false         -> no .deps.json deployed
+      - NoWarn=MSB3277                        -> silence the harmless version-conflict noise
+      - AssemblyName ends in .NET             -> routed to ReBuzz's managed loader
+    Control machine (void Work) -> appears in the Generators tab -> deploy to Gear\Generators.
+  -->
+
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <DebugType>none</DebugType>
+    <DebugSymbols>false</DebugSymbols>
+    <GenerateDependencyFile>false</GenerateDependencyFile>
+    <NoWarn>MSB3277</NoWarn>
+    <AssemblyName>Pedal Bench.NET</AssemblyName>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <ImplicitUsings>disable</ImplicitUsings>
+  </PropertyGroup>
+
+  <!--
+    Reference only the ReBuzz-provided interface/common assemblies (Build §6, DrumGrid §7):
+    never reference ReBuzz.exe (native apphost, no managed metadata -> MSB3246).
+    Adjust the HintPath if ReBuzz is installed elsewhere.
+  -->
+  <ItemGroup>
+    <Reference Include="BuzzGUI.Interfaces">
+      <HintPath>C:\Program Files\ReBuzz\BuzzGUI.Interfaces.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="BuzzGUI.Common">
+      <HintPath>C:\Program Files\ReBuzz\BuzzGUI.Common.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+
+  <!--
+    Mandatory post-build deploy (Build §1.3): copy the freshly-built .dll into
+    ReBuzz's Generators gear folder. $(TargetPath) is the .dll only.
+    ContinueOnError so a running ReBuzz (which holds the DLL open) doesn't turn
+    the build red — close ReBuzz and rebuild to refresh.
+  -->
+  <Target Name="DeployToReBuzz" AfterTargets="Build">
+    <Message Text="Deploying $(TargetFileName) -> C:\Program Files\ReBuzz\Gear\Generators\"
+             Importance="high" />
+    <Copy SourceFiles="$(TargetPath)"
+          DestinationFolder="C:\Program Files\ReBuzz\Gear\Generators\"
+          ContinueOnError="true" />
+  </Target>
+
+</Project>
